@@ -1,59 +1,60 @@
 // Job DSL: the CI jobs of Atmos. Created by JCasC at every start of Jenkins.
-// Both jobs run the same pipeline: Jenkinsfile in atmos-dev. Only develop publishes images (Jenkinsfile).
 
-// develop-ci: every change of develop. The branch is fixed: SCM polling of a Pipeline job does not
-// expand build parameters, so a branch like '*/${BRANCH}' never matches and no build starts.
-pipelineJob('develop-ci') {
-  description('CI of Atmos: checks, tests and images in Nexus for every change of develop. Pipeline: Jenkinsfile in atmos-dev.')
+// CICDelivery: one multibranch job for atmos-dev (Jenkinsfile). Every 2 minutes it asks GitHub (with the
+// token of atmos-bot; Jenkins is not reachable from GitHub, so no webhooks) for develop and the pull requests:
+// - a pull request runs all checks on the result of the merge with its target and sets its status in GitHub;
+// - develop runs all checks and publishes the images to Nexus (Jenkinsfile), which Flux deploys to dev.
+// Feature branches are checked only as pull requests; pull requests from forks are never built
+// (atmos-dev is public: a fork could change the Jenkinsfile and run code on this server).
+multibranchPipelineJob('CICDelivery') {
+  description('CI and delivery of Atmos: checks of every pull request (status in GitHub) and images in Nexus for every change of develop. Pipeline: Jenkinsfile in atmos-dev.')
 
-  definition {
-    cpsScm {
-      scm {
-        git {
-          remote {
-            url('https://github.com/Kernel-Club/atmos-dev.git')   // public: no credential
+  branchSources {
+    branchSource {
+      source {
+        github {
+          id('atmos-dev')   // fixed id: the branch jobs and their history are kept across restarts
+          repoOwner('Kernel-Club')
+          repository('atmos-dev')
+          repositoryUrl('https://github.com/Kernel-Club/atmos-dev')
+          configuredByUrl(false)
+          credentialsId('github-bot')
+          traits {
+            // Branches: all, then the filter below keeps develop (also when a PR from develop is open).
+            gitHubBranchDiscovery {
+              strategyId(3)
+            }
+            // Pull requests from branches of atmos-dev: the merge with the target branch is built.
+            gitHubPullRequestDiscovery {
+              strategyId(1)
+            }
+            // No gitHubForkDiscovery: pull requests from forks are not built.
+            headWildcardFilter {
+              includes('develop PR-*')
+              excludes('')
+            }
           }
-          branch('*/develop')
         }
       }
-      scriptPath('Jenkinsfile')
-      lightweight(true)
     }
   }
 
-  properties {
-    pipelineTriggers {
-      triggers {
-        pollSCM {
-          scmpoll_spec('H/5 * * * *')   // check GitHub about every 5 minutes (no webhooks: Jenkins is not reachable from GitHub)
-        }
-      }
+  factory {
+    workflowBranchProjectFactory {
+      scriptPath('Jenkinsfile')
     }
   }
-}
 
-// test-ci-branches: manual builds of a test branch (for example to prove that a check stops the build).
-// No polling; the images are built but not published.
-pipelineJob('test-ci-branches') {
-  description('Manual checks of a test branch of atmos-dev. Images are built, not published. Pipeline: Jenkinsfile in atmos-dev.')
-
-  parameters {
-    stringParam('BRANCH', '', 'Branch of atmos-dev to check, for example feature/new-check.')
+  triggers {
+    periodicFolderTrigger {
+      interval('2m')
+    }
   }
 
-  definition {
-    cpsScm {
-      scm {
-        git {
-          remote {
-            url('https://github.com/Kernel-Club/atmos-dev.git')
-          }
-          branch('*/${BRANCH}')
-        }
-      }
-      scriptPath('Jenkinsfile')
-      // Full checkout: a lightweight checkout cannot expand the BRANCH parameter reliably.
-      lightweight(false)
+  // A closed pull request keeps its job (and its log) for one day, then Jenkins removes it with its workspace.
+  orphanedItemStrategy {
+    discardOldItems {
+      daysToKeep(1)
     }
   }
 }

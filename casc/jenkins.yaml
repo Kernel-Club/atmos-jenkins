@@ -51,6 +51,14 @@ credentials:
               id: sonar-token
               secret: ${SONAR_TOKEN}
               description: Analysis of atmos-dev in SonarQube Cloud
+          # Fine-grained token of the bot account atmos-bot (Ansible Vault), atmos-dev only: the job CICDelivery
+          # finds the branches and pull requests through the GitHub API and sets the status of each PR.
+          - usernamePassword:
+              scope: GLOBAL
+              id: github-bot
+              username: atmos-bot
+              password: ${GITHUB_BOT_TOKEN}
+              description: atmos-bot on GitHub (atmos-dev)
           # Token of the webhook that Flux calls after a deploy (Ansible Vault): starts develop-cd-checks.
           - string:
               scope: GLOBAL
