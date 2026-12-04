@@ -17,7 +17,7 @@ atmos-jenkins (this repository, release tag)
 | `Dockerfile` | Pinned Jenkins LTS, Docker CLI (builds use the Docker Engine of the server through its socket), the plugins and the JCasC file |
 | `plugins.txt` | All plugins with their dependencies, pinned like a lock file |
 | `casc/jenkins.yaml` | Configuration as code (JCasC): security, executor, URL, credentials, appearance |
-| `casc/jobs/atmos.groovy` | The CI job of Atmos (Job DSL) |
+| `casc/jobs/atmos.groovy` | The jobs of Atmos (Job DSL) |
 | `theme/` | Atmos colors and logo (CSS on top of the dark theme) |
 
 ## Configuration
@@ -30,10 +30,10 @@ atmos-jenkins (this repository, release tag)
 | URL | `https://jenkins.atmos.lan/` (through Traefik on `nexus-traefik`) |
 | Appearance | English for everyone; dark theme with the Atmos colors, logo and the name "Atmos CI"; stage graph on the job and build pages (Pipeline Graph View) |
 | Credentials | `nexus-push`: user `jenkins-push`, pushes images to `nexus.atmos.lan:5000`; `sonar-token`: SonarQube Cloud token for the analysis of `atmos-dev` |
-| Jobs | `develop-ci`: `Jenkinsfile` from `develop` of `atmos-dev`, polls GitHub about every 5 minutes, publishes images. `test-ci-branches`: manual build of a test branch (parameter `BRANCH`), images are not published. `develop-cd-checks`: checks of the deployed app (smoke, Playwright, ZAP), started by Flux through a webhook with a token |
-| Metrics | `/prometheus/` (Prometheus plugin) answers without login; Traefik allows this path only from the cluster nodes (`atmos-ansible`) |
+| Jobs | `CICDelivery`: multibranch job of `atmos-dev` (`Jenkinsfile`), asks GitHub every 2 minutes with the token of `atmos-bot`: each pull request (merge with its target) runs all checks and gets a status in GitHub; `develop` runs all checks and publishes the images. Feature branches only as pull requests; pull requests from forks are never built. `develop-cd-checks`: checks of the deployed app (smoke, Playwright, ZAP), started by Flux through a webhook with a token |
+| Metrics | `/prometheus/` (Prometheus plugin) answers without login; Traefik allows this path only from the Mac, where Prometheus runs (`atmos-ansible`) |
 
-`atmos-dev` is public, so Jenkins checks it out over HTTPS without a GitHub credential. The pipeline (`Jenkinsfile`) lives in `atmos-dev`, next to the code it builds.
+`atmos-dev` is public, so `develop-cd-checks` checks it out over HTTPS without a GitHub credential; `CICDelivery` uses the token of the bot account `atmos-bot` for the GitHub API (branches, pull requests, statuses). The pipeline (`Jenkinsfile`) lives in `atmos-dev`, next to the code it builds.
 
 Changes made in the web interface are overwritten at the next start: the configuration lives only in this repository. The valid JCasC keys are listed in Jenkins under *Manage Jenkins → Configuration as Code → Documentation*.
 
@@ -45,6 +45,9 @@ This repository contains no secrets. `casc/jenkins.yaml` refers to them as `${NA
 |---|---|
 | `JENKINS_ADMIN_PASSWORD` | password of `admin` |
 | `NEXUS_PUSH_PASSWORD` | credential `nexus-push` |
+| `SONAR_TOKEN` | credential `sonar-token` |
+| `VERIFY_WEBHOOK_TOKEN` | credential `verify-webhook-token` (webhook of Flux) |
+| `GITHUB_BOT_TOKEN` | credential `github-bot`: fine-grained token of `atmos-bot`, `atmos-dev` only |
 
 ## Release a change
 
@@ -61,7 +64,7 @@ Plugins get security fixes often. To update, list the latest versions of the dir
 ```bash
 ssh atmos-jenkins
 sudo docker run --rm jenkins/jenkins:2.580.2-lts-jdk21 jenkins-plugin-cli --no-download --list \
-  --plugins configuration-as-code workflow-aggregator git credentials docker-workflow locale dark-theme simple-theme-plugin job-dsl prometheus warnings-ng htmlpublisher generic-webhook-trigger pipeline-graph-view
+  --plugins configuration-as-code workflow-aggregator git credentials docker-workflow locale dark-theme simple-theme-plugin job-dsl prometheus warnings-ng htmlpublisher generic-webhook-trigger pipeline-graph-view github-branch-source
 ```
 
 Copy the list under "All requested plugins" in the format `<id>:<version>`, then release as above. Jenkins shows the plugins with known vulnerabilities under *Manage Jenkins*.
