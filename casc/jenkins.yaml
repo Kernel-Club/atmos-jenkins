@@ -26,7 +26,7 @@ jenkins:
   # No inbound agents: builds run on the built-in node.
   slaveAgentPort: -1
 
-  # Address of atmos.lan (Traefik of the cluster) for the tool containers of develop-cd-checks:
+  # Address of atmos.lan (Traefik of the cluster) for the tool containers of Dev-Verify:
   # there is no DNS server in the home network. Set by atmos-ansible.
   globalNodeProperties:
     - envVars:
@@ -59,12 +59,12 @@ credentials:
               username: atmos-bot
               password: ${GITHUB_BOT_TOKEN}
               description: atmos-bot on GitHub (atmos-dev)
-          # Token of the webhook that Flux calls after a deploy (Ansible Vault): starts develop-cd-checks.
+          # Token of the webhook that Flux calls after a deploy (Ansible Vault): starts Dev-Verify.
           - string:
               scope: GLOBAL
               id: verify-webhook-token
               secret: ${VERIFY_WEBHOOK_TOKEN}
-              description: Webhook of Flux that starts develop-cd-checks
+              description: Webhook of Flux that starts Dev-Verify
 
 appearance:
   # English for everyone, whatever language the browser asks for.
@@ -74,7 +74,9 @@ appearance:
   # Dark theme for all users, with the Atmos colors and logo on top.
   themeManager:
     disableUserThemes: true
-    theme: dark
+    theme:              # the same dark theme for a light and a dark system setting
+      dark: dark
+      light: dark
   simpleTheme:
     elements:
       - cssUrl:
