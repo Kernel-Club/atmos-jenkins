@@ -65,6 +65,12 @@ credentials:
               id: verify-webhook-token
               secret: ${VERIFY_WEBHOOK_TOKEN}
               description: Webhook of Flux that starts Dev-Verify
+          # Token of the webhook that Flux calls after a release to prod (Ansible Vault): starts Prod-Verify.
+          - string:
+              scope: GLOBAL
+              id: prod-verify-webhook-token
+              secret: ${PROD_VERIFY_WEBHOOK_TOKEN}
+              description: Webhook of Flux that starts Prod-Verify
 
 appearance:
   # English for everyone, whatever language the browser asks for.

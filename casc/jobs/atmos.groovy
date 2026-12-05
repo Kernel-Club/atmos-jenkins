@@ -130,3 +130,57 @@ pipelineJob('Dev-Verify') {
     }
   }
 }
+
+pipelineJob('Prod-Verify') {
+  description('Check of prod after every release deployed by Flux: smoke tests on atmos.lan. Pipeline: Jenkinsfile.verify of main in atmos-dev, VERIFY_ENV=prod.')
+
+  // The same pipeline as Dev-Verify in the mode prod (the only choice): smoke tests, no Playwright or ZAP on prod.
+  parameters {
+    choiceParam('VERIFY_ENV', ['prod'], 'Environment to verify')
+  }
+
+  definition {
+    cpsScm {
+      scm {
+        git {
+          remote {
+            url('https://github.com/Kernel-Club/atmos-dev.git')
+          }
+          branch('*/main')   // the pipeline of the released code
+        }
+      }
+      scriptPath('Jenkinsfile.verify')
+      lightweight(true)
+    }
+  }
+
+  properties {
+    pipelineTriggers {
+      triggers {
+        genericTrigger {
+          // Message of the Flux event, shown as the cause of the build.
+          genericVariables {
+            genericVariable {
+              key('FLUX_MESSAGE')
+              value('$.message')
+              expressionType('JSONPath')
+              regexpFilter('')
+              defaultValue('')
+            }
+          }
+          genericRequestVariables {}
+          genericHeaderVariables {}
+          token('')
+          tokenCredentialId('prod-verify-webhook-token')   // its own token: Flux of prod starts only this job
+          causeString('Released by Flux: $FLUX_MESSAGE')
+          printContributedVariables(false)
+          printPostContent(false)
+          silentResponse(false)
+          shouldNotFlatten(false)
+          regexpFilterText('')
+          regexpFilterExpression('')
+        }
+      }
+    }
+  }
+}
