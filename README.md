@@ -30,10 +30,10 @@ atmos-jenkins (this repository, release tag)
 | URL | `https://jenkins.atmos.lan/` (through Traefik on `nexus-traefik`) |
 | Appearance | English for everyone; dark theme with the Atmos colors, logo and the name "Atmos CI"; stage graph on the job and build pages (Pipeline Graph View) |
 | Credentials | `nexus-push`: user `jenkins-push`, pushes images to `nexus.atmos.lan:5000`; `sonar-token`: SonarQube Cloud token for the analysis of `atmos-dev` |
-| Jobs | `CICDelivery`: multibranch job of `atmos-dev` (`Jenkinsfile`), asks GitHub every 2 minutes with the token of `atmos-bot`: each pull request (merge with its target) runs all checks and gets a status in GitHub; `develop` runs all checks and publishes the images. Feature branches only as pull requests; pull requests from forks are never built. `develop-cd-checks`: checks of the deployed app (smoke, Playwright, ZAP), started by Flux through a webhook with a token |
+| Jobs | `CICDelivery`: multibranch job of `atmos-dev` (`Jenkinsfile`), asks GitHub every 2 minutes with the token of `atmos-bot`: each pull request (merge with its target) runs all checks and gets a status in GitHub; `develop` runs all checks and publishes the images; `main` runs all checks. Feature branches only as pull requests; pull requests from forks are never built. `Dev-Verify`: checks of the deployed app (smoke, Playwright, ZAP), started by Flux through a webhook with a token |
 | Metrics | `/prometheus/` (Prometheus plugin) answers without login; Traefik allows this path only from the Mac, where Prometheus runs (`atmos-ansible`) |
 
-`atmos-dev` is public, so `develop-cd-checks` checks it out over HTTPS without a GitHub credential; `CICDelivery` uses the token of the bot account `atmos-bot` for the GitHub API (branches, pull requests, statuses). The pipeline (`Jenkinsfile`) lives in `atmos-dev`, next to the code it builds.
+`atmos-dev` is public, so `Dev-Verify` checks it out over HTTPS without a GitHub credential; `CICDelivery` uses the token of the bot account `atmos-bot` for the GitHub API (branches, pull requests, statuses). The pipeline (`Jenkinsfile`) lives in `atmos-dev`, next to the code it builds.
 
 Changes made in the web interface are overwritten at the next start: the configuration lives only in this repository. The valid JCasC keys are listed in Jenkins under *Manage Jenkins → Configuration as Code → Documentation*.
 
