@@ -5,8 +5,10 @@
 // - a pull request runs all checks on the result of the merge with its target and sets its status in GitHub;
 // - develop runs all checks and publishes the images to Nexus (Jenkinsfile), which Flux deploys to dev;
 // - main runs all checks (the release of the image that passed dev is added with the promotion to prod).
-// Feature branches are checked only as pull requests; pull requests from forks are never built
-// (atmos-dev is public: a fork could change the Jenkinsfile and run code on this server).
+// - feature/* and fix/* are listed but never start by themselves: a developer can run the checks
+//   with Build Now before opening a pull request.
+// Pull requests from forks are never built (atmos-dev is public: a fork could change the Jenkinsfile
+// and run code on this server).
 multibranchPipelineJob('CICDelivery') {
   description('CI and delivery of Atmos: checks of every pull request (status in GitHub), images in Nexus for every change of develop, checks of main. Pipeline: Jenkinsfile in atmos-dev.')
 
@@ -21,7 +23,8 @@ multibranchPipelineJob('CICDelivery') {
           configuredByUrl(false)
           credentialsId('github-bot')
           traits {
-            // Branches: all, then the filter below keeps develop and main (also when a PR from develop is open).
+            // Branches: all, then the filter below keeps develop, main, feature/* and fix/*
+            // (also when a PR from the branch is open).
             gitHubBranchDiscovery {
               strategyId(3)
             }
@@ -31,8 +34,23 @@ multibranchPipelineJob('CICDelivery') {
             }
             // No gitHubForkDiscovery: pull requests from forks are not built.
             headWildcardFilter {
-              includes('develop main PR-*')
+              includes('develop main feature/* fix/* PR-*')
               excludes('')
+            }
+          }
+        }
+      }
+      // develop, main and the pull requests start by themselves; feature/* and fix/* only by hand (Build Now).
+      strategy {
+        namedBranchesDifferent {
+          namedExceptions {
+            ['feature/*', 'fix/*'].each { pattern ->
+              named {
+                name(pattern)
+                props {
+                  suppressAutomaticTriggering {}   // default strategy: no automatic build at all
+                }
+              }
             }
           }
         }
@@ -52,7 +70,8 @@ multibranchPipelineJob('CICDelivery') {
     }
   }
 
-  // A closed pull request keeps its job (and its log) for one day, then Jenkins removes it with its workspace.
+  // A merged or deleted branch and a closed pull request keep their job (struck through, with the log) for one day,
+  // then Jenkins removes it with its workspace.
   orphanedItemStrategy {
     discardOldItems {
       daysToKeep(1)
