@@ -30,10 +30,10 @@ atmos-jenkins (this repository, release tag)
 | URL | `https://jenkins.atmos.lan/` (through Traefik on `nexus-traefik`) |
 | Appearance | English for everyone; dark theme with the Atmos colors, logo and the name "Atmos CI"; stage graph on the job and build pages (Pipeline Graph View) |
 | Credentials | `nexus-push`: user `jenkins-push`, pushes images to `nexus.atmos.lan:5000`; `sonar-token`: SonarQube Cloud token for the analysis of `atmos-dev` |
-| Jobs | `CICDelivery`: multibranch job of `atmos-dev` (`Jenkinsfile`), asks GitHub every 2 minutes with the token of `atmos-bot`: each pull request (merge with its target) runs all checks and gets a status in GitHub; `develop` runs all checks and publishes the images; `main` runs all checks; `feature/*` and `fix/*` are listed but run only by hand (Build Now), before a pull request. A merged or deleted branch and a closed pull request stay for one day (with the log). Pull requests from forks are never built. `Dev-Verify`: checks of the deployed app (smoke, Playwright, ZAP), started by Flux through a webhook with a token |
+| Jobs | `CICDelivery`: multibranch job of `atmos-dev` (`Jenkinsfile`), asks GitHub every 2 minutes with the token of `atmos-bot13`: each pull request (merge with its target) runs all checks and gets a status in GitHub; `develop` runs all checks and publishes the images; `main` runs all checks; `feature/*` and `fix/*` are listed but run only by hand (Build Now), before a pull request. A merged or deleted branch and a closed pull request stay for one day (with the log). Pull requests from forks are never built. `Dev-Verify`: checks of the deployed app (smoke, Playwright, ZAP), started by Flux through a webhook with a token |
 | Metrics | `/prometheus/` (Prometheus plugin) answers without login; Traefik allows this path only from the Mac, where Prometheus runs (`atmos-ansible`) |
 
-`atmos-dev` is public, so `Dev-Verify` checks it out over HTTPS without a GitHub credential; `CICDelivery` uses the token of the bot account `atmos-bot` for the GitHub API (branches, pull requests, statuses). The pipeline (`Jenkinsfile`) lives in `atmos-dev`, next to the code it builds.
+`atmos-dev` is public, so `Dev-Verify` checks it out over HTTPS without a GitHub credential; `CICDelivery` uses the token of the bot account `atmos-bot13` for the GitHub API (branches, pull requests, statuses). The pipeline (`Jenkinsfile`) lives in `atmos-dev`, next to the code it builds.
 
 Changes made in the web interface are overwritten at the next start: the configuration lives only in this repository. The valid JCasC keys are listed in Jenkins under *Manage Jenkins → Configuration as Code → Documentation*.
 
@@ -47,7 +47,7 @@ This repository contains no secrets. `casc/jenkins.yaml` refers to them as `${NA
 | `NEXUS_PUSH_PASSWORD` | credential `nexus-push` |
 | `SONAR_TOKEN` | credential `sonar-token` |
 | `VERIFY_WEBHOOK_TOKEN` | credential `verify-webhook-token` (webhook of Flux) |
-| `GITHUB_BOT_TOKEN` | credential `github-bot`: fine-grained token of `atmos-bot`, `atmos-dev` only |
+| `GITHUB_BOT_TOKEN` | credential `github-bot`: fine-grained token of `atmos-bot13`, `atmos-dev` only |
 
 ## Release a change
 

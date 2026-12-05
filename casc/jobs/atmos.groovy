@@ -1,7 +1,7 @@
 // Job DSL: the CI jobs of Atmos. Created by JCasC at every start of Jenkins.
 
 // CICDelivery: one multibranch job for atmos-dev (Jenkinsfile). Every 2 minutes it asks GitHub (with the
-// token of atmos-bot; Jenkins is not reachable from GitHub, so no webhooks) for develop and the pull requests:
+// token of atmos-bot13; Jenkins is not reachable from GitHub, so no webhooks) for develop and the pull requests:
 // - a pull request runs all checks on the result of the merge with its target and sets its status in GitHub;
 // - develop runs all checks and publishes the images to Nexus (Jenkinsfile), which Flux deploys to dev;
 // - main runs all checks (the release of the image that passed dev is added with the promotion to prod).
